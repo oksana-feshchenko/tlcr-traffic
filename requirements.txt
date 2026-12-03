@@ -1,0 +1,14 @@
+ultralytics>=8.3
+gradio>=4.40
+opencv-python
+numpy
+pandas
+scipy
+matplotlib
+imageio[ffmpeg]
+# REST API
+fastapi
+uvicorn[standard]
+python-multipart
+pydantic>=2
+requests

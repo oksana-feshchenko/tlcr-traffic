@@ -1,0 +1,41 @@
+# Запуск:  docker compose up --build
+#   API (Swagger):       http://localhost:8000/docs
+#   Вебінтерфейс:        http://localhost:7860
+# GPU NVIDIA:  docker compose -f docker-compose.yml -f docker-compose.gpu.yml up --build
+
+x-image: &image
+  image: tlcr-traffic:latest
+  build:
+    context: .
+    args:
+      TORCH_INDEX_URL: https://download.pytorch.org/whl/cpu
+
+services:
+  api:
+    <<: *image
+    command: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./storage:/app/storage
+      - ./results:/app/results:ro          # готова сегментація (results/ з Colab): такі задачі без YOLO
+    environment:
+      STORAGE_DIR: /app/storage
+      RESULTS_CACHE_DIR: /app/results
+      MODEL_WEIGHTS: /app/weights/yolo11s-seg.pt
+      DEVICE: ${DEVICE:-auto}
+      MAX_UPLOAD_MB: ${MAX_UPLOAD_MB:-500}
+      PRELOAD_MODEL: "true"
+    restart: unless-stopped
+
+  ui:
+    <<: *image
+    command: ["python", "app.py", "--host", "0.0.0.0", "--port", "7860", "--api-url", "http://api:8000"]
+    ports:
+      - "7860:7860"
+    healthcheck:
+      disable: true
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
